@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using BankingKata_DDD.Application.DTOs;
 using BankingKata_DDD.Application.UseCases;
+using BankingKata_DDD.Domain.ValueObjects;
 
 namespace BankingKata_DDD.Api.Controllers;
 
@@ -53,7 +54,7 @@ public class AccountsController : ControllerBase
     {
         try
         {
-            var account = _service.Deposit(accountNumber, dto.Amount);
+            var account = _service.Deposit(accountNumber, Money.FromDecimal(dto.Amount));
             return Ok(account);
         }
         catch (InvalidOperationException ex)
@@ -71,7 +72,7 @@ public class AccountsController : ControllerBase
     {
         try
         {
-            var account = _service.Withdraw(accountNumber, dto.Amount);
+            var account = _service.Withdraw(accountNumber, Money.FromDecimal(dto.Amount));
             return Ok(account);
         }
         catch (InvalidOperationException ex)
@@ -91,7 +92,7 @@ public class AccountsController : ControllerBase
     {
         try
         {
-            var account = _service.SetOverdraftLimit(accountNumber, dto.OverdraftLimit);
+            var account = _service.SetOverdraftLimit(accountNumber, Money.FromDecimal(dto.OverdraftLimit));
             return Ok(account);
         }
         catch (InvalidOperationException ex)

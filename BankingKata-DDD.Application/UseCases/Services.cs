@@ -1,6 +1,7 @@
 using BankingKata_DDD.Application.DTOs;
 using BankingKata_DDD.Domain.Entities;
 using BankingKata_DDD.Domain.Ports;
+using BankingKata_DDD.Domain.ValueObjects;
 
 namespace BankingKata_DDD.Application.UseCases;
 
@@ -17,10 +18,17 @@ public class BankAccountService
 
     public BankAccountDto CreateAccount(CreateAccountDto dto)
     {
-        if (_repository.Exists(dto.AccountNumber))
+        var accountNumber = AccountNumber.Create(dto.AccountNumber);
+        
+        if (_repository.Exists(accountNumber))
             throw new InvalidOperationException($"Account {dto.AccountNumber} already exists");
 
-        var account = new BankAccount(dto.AccountNumber, dto.InitialBalance, dto.OverdraftLimit);
+        var account = new BankAccount(
+            accountNumber, 
+            Money.FromDecimal(dto.InitialBalance), 
+            Money.FromDecimal(dto.OverdraftLimit)
+        );
+        
         var accountDto = ToDto(account);
         _repository.Save(account);
         return accountDto;
@@ -28,7 +36,7 @@ public class BankAccountService
 
     public BankAccountDto? GetAccount(string accountNumber)
     {
-        var account = _repository.GetByAccountNumber(accountNumber);
+        var account = _repository.GetByAccountNumber(AccountNumber.Create(accountNumber));
         return account is null ? null : ToDto(account);
     }
 
@@ -37,9 +45,9 @@ public class BankAccountService
         return _repository.GetAll().Select(ToDto);
     }
 
-    public BankAccountDto Deposit(string accountNumber, decimal amount)
+    public BankAccountDto Deposit(string accountNumber, Money amount)
     {
-        var account = _repository.GetByAccountNumber(accountNumber)
+        var account = _repository.GetByAccountNumber(AccountNumber.Create(accountNumber))
             ?? throw new InvalidOperationException($"Account {accountNumber} not found");
 
         account.Deposit(amount);
@@ -51,9 +59,9 @@ public class BankAccountService
         return ToDto(account);
     }
 
-    public BankAccountDto Withdraw(string accountNumber, decimal amount)
+    public BankAccountDto Withdraw(string accountNumber, Money amount)
     {
-        var account = _repository.GetByAccountNumber(accountNumber)
+        var account = _repository.GetByAccountNumber(AccountNumber.Create(accountNumber))
             ?? throw new InvalidOperationException($"Account {accountNumber} not found");
 
         account.Withdraw(amount);
@@ -65,9 +73,9 @@ public class BankAccountService
         return ToDto(account);
     }
 
-    public BankAccountDto SetOverdraftLimit(string accountNumber, decimal limit)
+    public BankAccountDto SetOverdraftLimit(string accountNumber, Money limit)
     {
-        var account = _repository.GetByAccountNumber(accountNumber)
+        var account = _repository.GetByAccountNumber(AccountNumber.Create(accountNumber))
             ?? throw new InvalidOperationException($"Account {accountNumber} not found");
 
         account.SetOverdraftLimit(limit);
@@ -77,47 +85,52 @@ public class BankAccountService
 
     public StatementDto GetStatement(string accountNumber)
     {
-        var account = _repository.GetByAccountNumber(accountNumber)
+        var account = _repository.GetByAccountNumber(AccountNumber.Create(accountNumber))
             ?? throw new InvalidOperationException($"Account {accountNumber} not found");
 
         var toDate = DateTime.UtcNow;
         var fromDate = toDate.AddMonths(-1);
 
-        var transactions = _transactionRepository.GetByAccountNumberInRange(accountNumber, fromDate, toDate);
+        var transactions = _transactionRepository.GetByAccountNumberInRange(AccountNumber.Create(accountNumber), fromDate, toDate);
 
         return new StatementDto(
-            account.AccountNumber,
+            account.AccountNumber.Value,
             "Compte Courant",
-            account.Balance,
+            account.Balance.Amount,
             toDate,
-            transactions.Select(t => new OperationDto(t.Id, t.AccountNumber, t.Amount, t.Type.ToString(), t.Date, t.BalanceAfterTransaction)).ToList()
+            transactions.Select(t => new OperationDto(t.Id, t.AccountNumber.Value, t.Amount.Amount, t.Type.ToString(), t.Date, t.BalanceAfterTransaction.Amount)).ToList()
         );
     }
 
     public StatementDto GetStatementInRange(string accountNumber, DateTime fromDate, DateTime toDate)
     {
-        var account = _repository.GetByAccountNumber(accountNumber)
+        var account = _repository.GetByAccountNumber(AccountNumber.Create(accountNumber))
             ?? throw new InvalidOperationException($"Account {accountNumber} not found");
 
-        var transactions = _transactionRepository.GetByAccountNumberInRange(accountNumber, fromDate, toDate);
+        var transactions = _transactionRepository.GetByAccountNumberInRange(AccountNumber.Create(accountNumber), fromDate, toDate);
 
         return new StatementDto(
-            account.AccountNumber,
+            account.AccountNumber.Value,
             "Compte Courant",
-            account.Balance,
+            account.Balance.Amount,
             toDate,
-            transactions.Select(t => new OperationDto(t.Id, t.AccountNumber, t.Amount, t.Type.ToString(), t.Date, t.BalanceAfterTransaction)).ToList()
+            transactions.Select(t => new OperationDto(t.Id, t.AccountNumber.Value, t.Amount.Amount, t.Type.ToString(), t.Date, t.BalanceAfterTransaction.Amount)).ToList()
         );
     }
 
-    private void RecordTransaction(string accountNumber, decimal amount, TransactionType type, decimal balanceAfter)
+    private void RecordTransaction(string accountNumber, Money amount, TransactionType type, Money balanceAfter)
     {
-        var transaction = new Transaction(accountNumber, amount, type, balanceAfter);
+        var transaction = new Transaction(
+            AccountNumber.Create(accountNumber), 
+            amount, 
+            type, 
+            balanceAfter
+        );
         _transactionRepository.Save(transaction);
     }
 
     private static BankAccountDto ToDto(BankAccount account) =>
-        new(account.AccountNumber, account.Balance, account.OverdraftLimit);
+        new(account.AccountNumber.Value, account.Balance.Amount, account.OverdraftLimit.Amount);
 }
 
 public class SavingsAccountService
@@ -131,17 +144,24 @@ public class SavingsAccountService
 
     public SavingsAccountDto CreateAccount(CreateSavingsAccountDto dto)
     {
-        if (_repository.Exists(dto.AccountNumber))
+        var accountNumber = AccountNumber.Create(dto.AccountNumber);
+        
+        if (_repository.Exists(accountNumber))
             throw new InvalidOperationException($"Savings account {dto.AccountNumber} already exists");
 
-        var account = new SavingsAccount(dto.AccountNumber, dto.DepositCeiling, dto.InitialBalance);
+        var account = new SavingsAccount(
+            accountNumber, 
+            Money.FromDecimal(dto.DepositCeiling), 
+            Money.FromDecimal(dto.InitialBalance)
+        );
+        
         _repository.Save(account);
         return ToDto(account);
     }
 
     public SavingsAccountDto? GetAccount(string accountNumber)
     {
-        var account = _repository.GetByAccountNumber(accountNumber);
+        var account = _repository.GetByAccountNumber(AccountNumber.Create(accountNumber));
         return account is null ? null : ToDto(account);
     }
 
@@ -150,9 +170,9 @@ public class SavingsAccountService
         return _repository.GetAll().Select(ToDto);
     }
 
-    public SavingsAccountDto Deposit(string accountNumber, decimal amount)
+    public SavingsAccountDto Deposit(string accountNumber, Money amount)
     {
-        var account = _repository.GetByAccountNumber(accountNumber)
+        var account = _repository.GetByAccountNumber(AccountNumber.Create(accountNumber))
             ?? throw new InvalidOperationException($"Savings account {accountNumber} not found");
 
         account.Deposit(amount);
@@ -160,9 +180,9 @@ public class SavingsAccountService
         return ToDto(account);
     }
 
-    public SavingsAccountDto Withdraw(string accountNumber, decimal amount)
+    public SavingsAccountDto Withdraw(string accountNumber, Money amount)
     {
-        var account = _repository.GetByAccountNumber(accountNumber)
+        var account = _repository.GetByAccountNumber(AccountNumber.Create(accountNumber))
             ?? throw new InvalidOperationException($"Savings account {accountNumber} not found");
 
         account.Withdraw(amount);
@@ -171,5 +191,5 @@ public class SavingsAccountService
     }
 
     private static SavingsAccountDto ToDto(SavingsAccount account) =>
-        new(account.AccountNumber, account.Balance, account.DepositCeiling);
+        new(account.AccountNumber.Value, account.Balance.Amount, account.DepositCeiling.Amount);
 }

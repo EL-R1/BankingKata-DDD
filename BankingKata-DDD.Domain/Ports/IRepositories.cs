@@ -1,25 +1,28 @@
+using BankingKata_DDD.Domain.Entities;
+using BankingKata_DDD.Domain.ValueObjects;
+
 namespace BankingKata_DDD.Domain.Ports;
 
 public interface IBankAccountRepository
 {
-    bool Exists(string accountNumber);
-    Entities.BankAccount? GetByAccountNumber(string accountNumber);
-    IEnumerable<Entities.BankAccount> GetAll();
-    void Save(Entities.BankAccount account);
-    void Update(Entities.BankAccount account);
+    bool Exists(AccountNumber accountNumber);
+    BankAccount? GetByAccountNumber(AccountNumber accountNumber);
+    IEnumerable<BankAccount> GetAll();
+    void Save(BankAccount account);
+    void Update(BankAccount account);
 }
 
 public interface ITransactionRepository
 {
-    void Save(Entities.Transaction transaction);
-    IEnumerable<Entities.Transaction> GetByAccountNumberInRange(string accountNumber, DateTime fromDate, DateTime toDate);
+    void Save(Transaction transaction);
+    IEnumerable<Transaction> GetByAccountNumberInRange(AccountNumber accountNumber, DateTime fromDate, DateTime toDate);
 }
 
 public interface ISavingsAccountRepository
 {
-    bool Exists(string accountNumber);
-    Entities.SavingsAccount? GetByAccountNumber(string accountNumber);
-    IEnumerable<Entities.SavingsAccount> GetAll();
-    void Save(Entities.SavingsAccount account);
-    void Update(Entities.SavingsAccount account);
+    bool Exists(AccountNumber accountNumber);
+    SavingsAccount? GetByAccountNumber(AccountNumber accountNumber);
+    IEnumerable<SavingsAccount> GetAll();
+    void Save(SavingsAccount account);
+    void Update(SavingsAccount account);
 }

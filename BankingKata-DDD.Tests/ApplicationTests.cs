@@ -1,6 +1,8 @@
 using BankingKata_DDD.Application.DTOs;
 using BankingKata_DDD.Application.UseCases;
+using BankingKata_DDD.Domain.Entities;
 using BankingKata_DDD.Domain.Ports;
+using BankingKata_DDD.Domain.ValueObjects;
 using Moq;
 using Xunit;
 
@@ -29,13 +31,13 @@ public class BankAccountServiceTests
         Assert.Equal("ACC001", result.AccountNumber);
         Assert.Equal(1000, result.Balance);
         Assert.Equal(500, result.OverdraftLimit);
-        _bankAccountRepoMock.Verify(r => r.Save(It.IsAny<Domain.Entities.BankAccount>()), Times.Once);
+        _bankAccountRepoMock.Verify(r => r.Save(It.IsAny<BankAccount>()), Times.Once);
     }
 
     [Fact]
     public void CreateAccount_DuplicateAccount_ThrowsException()
     {
-        _bankAccountRepoMock.Setup(r => r.Exists("ACC001")).Returns(true);
+        _bankAccountRepoMock.Setup(r => r.Exists(AccountNumber.Create("ACC001"))).Returns(true);
         var dto = new CreateAccountDto("ACC001");
 
         Assert.Throws<InvalidOperationException>(() => _service.CreateAccount(dto));
@@ -44,8 +46,8 @@ public class BankAccountServiceTests
     [Fact]
     public void GetAccount_ExistingAccount_ReturnsAccount()
     {
-        var account = new Domain.Entities.BankAccount("ACC001", 1000);
-        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber("ACC001")).Returns(account);
+        var account = new BankAccount(AccountNumber.Create("ACC001"), Money.FromDecimal(1000), Money.Zero);
+        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("ACC001"))).Returns(account);
 
         var result = _service.GetAccount("ACC001");
 
@@ -56,7 +58,7 @@ public class BankAccountServiceTests
     [Fact]
     public void GetAccount_NonExistingAccount_ReturnsNull()
     {
-        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber("ACC001")).Returns((Domain.Entities.BankAccount?)null);
+        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("ACC001"))).Returns((BankAccount?)null);
 
         var result = _service.GetAccount("ACC001");
 
@@ -66,31 +68,31 @@ public class BankAccountServiceTests
     [Fact]
     public void Deposit_ValidAmount_UpdatesBalance()
     {
-        var account = new Domain.Entities.BankAccount("ACC001", 100);
-        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber("ACC001")).Returns(account);
+        var account = new BankAccount(AccountNumber.Create("ACC001"), Money.FromDecimal(100), Money.Zero);
+        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("ACC001"))).Returns(account);
 
-        var result = _service.Deposit("ACC001", 50);
+        var result = _service.Deposit("ACC001", Money.FromDecimal(50));
 
         Assert.Equal(150, result.Balance);
-        _bankAccountRepoMock.Verify(r => r.Update(It.IsAny<Domain.Entities.BankAccount>()), Times.Once);
-        _transactionRepoMock.Verify(r => r.Save(It.IsAny<Domain.Entities.Transaction>()), Times.Once);
+        _bankAccountRepoMock.Verify(r => r.Update(It.IsAny<BankAccount>()), Times.Once);
+        _transactionRepoMock.Verify(r => r.Save(It.IsAny<Transaction>()), Times.Once);
     }
 
     [Fact]
     public void Deposit_NonExistingAccount_ThrowsException()
     {
-        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber("ACC001")).Returns((Domain.Entities.BankAccount?)null);
+        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("ACC001"))).Returns((BankAccount?)null);
 
-        Assert.Throws<InvalidOperationException>(() => _service.Deposit("ACC001", 50));
+        Assert.Throws<InvalidOperationException>(() => _service.Deposit("ACC001", Money.FromDecimal(50)));
     }
 
     [Fact]
     public void Withdraw_ValidAmount_UpdatesBalance()
     {
-        var account = new Domain.Entities.BankAccount("ACC001", 100);
-        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber("ACC001")).Returns(account);
+        var account = new BankAccount(AccountNumber.Create("ACC001"), Money.FromDecimal(100), Money.Zero);
+        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("ACC001"))).Returns(account);
 
-        var result = _service.Withdraw("ACC001", 30);
+        var result = _service.Withdraw("ACC001", Money.FromDecimal(30));
 
         Assert.Equal(70, result.Balance);
     }
@@ -98,19 +100,19 @@ public class BankAccountServiceTests
     [Fact]
     public void Withdraw_InsufficientFunds_ThrowsException()
     {
-        var account = new Domain.Entities.BankAccount("ACC001", 100, 0);
-        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber("ACC001")).Returns(account);
+        var account = new BankAccount(AccountNumber.Create("ACC001"), Money.FromDecimal(100), Money.Zero);
+        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("ACC001"))).Returns(account);
 
-        Assert.Throws<InvalidOperationException>(() => _service.Withdraw("ACC001", 150));
+        Assert.Throws<InvalidOperationException>(() => _service.Withdraw("ACC001", Money.FromDecimal(150)));
     }
 
     [Fact]
     public void SetOverdraftLimit_ValidLimit_UpdatesOverdraft()
     {
-        var account = new Domain.Entities.BankAccount("ACC001", 100, 0);
-        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber("ACC001")).Returns(account);
+        var account = new BankAccount(AccountNumber.Create("ACC001"), Money.FromDecimal(100), Money.Zero);
+        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("ACC001"))).Returns(account);
 
-        var result = _service.SetOverdraftLimit("ACC001", 500);
+        var result = _service.SetOverdraftLimit("ACC001", Money.FromDecimal(500));
 
         Assert.Equal(500, result.OverdraftLimit);
     }
@@ -118,10 +120,10 @@ public class BankAccountServiceTests
     [Fact]
     public void GetStatement_ExistingAccount_ReturnsStatement()
     {
-        var account = new Domain.Entities.BankAccount("ACC001", 150);
-        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber("ACC001")).Returns(account);
-        _transactionRepoMock.Setup(r => r.GetByAccountNumberInRange("ACC001", It.IsAny<DateTime>(), It.IsAny<DateTime>()))
-            .Returns(new List<Domain.Entities.Transaction>());
+        var account = new BankAccount(AccountNumber.Create("ACC001"), Money.FromDecimal(150), Money.Zero);
+        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("ACC001"))).Returns(account);
+        _transactionRepoMock.Setup(r => r.GetByAccountNumberInRange(AccountNumber.Create("ACC001"), It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+            .Returns(new List<Transaction>());
 
         var result = _service.GetStatement("ACC001");
 
@@ -133,10 +135,10 @@ public class BankAccountServiceTests
     [Fact]
     public void GetStatementInRange_ValidDates_ReturnsStatement()
     {
-        var account = new Domain.Entities.BankAccount("ACC001", 150);
-        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber("ACC001")).Returns(account);
-        _transactionRepoMock.Setup(r => r.GetByAccountNumberInRange("ACC001", It.IsAny<DateTime>(), It.IsAny<DateTime>()))
-            .Returns(new List<Domain.Entities.Transaction>());
+        var account = new BankAccount(AccountNumber.Create("ACC001"), Money.FromDecimal(150), Money.Zero);
+        _bankAccountRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("ACC001"))).Returns(account);
+        _transactionRepoMock.Setup(r => r.GetByAccountNumberInRange(AccountNumber.Create("ACC001"), It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+            .Returns(new List<Transaction>());
 
         var result = _service.GetStatementInRange("ACC001", DateTime.UtcNow.AddMonths(-2), DateTime.UtcNow);
 
@@ -170,7 +172,7 @@ public class SavingsAccountServiceTests
     [Fact]
     public void CreateAccount_DuplicateAccount_ThrowsException()
     {
-        _savingsRepoMock.Setup(r => r.Exists("SAV001")).Returns(true);
+        _savingsRepoMock.Setup(r => r.Exists(AccountNumber.Create("SAV001"))).Returns(true);
         var dto = new CreateSavingsAccountDto("SAV001", 10000);
 
         Assert.Throws<InvalidOperationException>(() => _service.CreateAccount(dto));
@@ -179,10 +181,10 @@ public class SavingsAccountServiceTests
     [Fact]
     public void Deposit_ValidAmount_UpdatesBalance()
     {
-        var account = new Domain.Entities.SavingsAccount("SAV001", 10000, 100);
-        _savingsRepoMock.Setup(r => r.GetByAccountNumber("SAV001")).Returns(account);
+        var account = new SavingsAccount(AccountNumber.Create("SAV001"), Money.FromDecimal(10000), Money.FromDecimal(100));
+        _savingsRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("SAV001"))).Returns(account);
 
-        var result = _service.Deposit("SAV001", 50);
+        var result = _service.Deposit("SAV001", Money.FromDecimal(50));
 
         Assert.Equal(150, result.Balance);
     }
@@ -190,19 +192,19 @@ public class SavingsAccountServiceTests
     [Fact]
     public void Deposit_ExceedsCeiling_ThrowsException()
     {
-        var account = new Domain.Entities.SavingsAccount("SAV001", 100, 50);
-        _savingsRepoMock.Setup(r => r.GetByAccountNumber("SAV001")).Returns(account);
+        var account = new SavingsAccount(AccountNumber.Create("SAV001"), Money.FromDecimal(100), Money.FromDecimal(50));
+        _savingsRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("SAV001"))).Returns(account);
 
-        Assert.Throws<InvalidOperationException>(() => _service.Deposit("SAV001", 60));
+        Assert.Throws<InvalidOperationException>(() => _service.Deposit("SAV001", Money.FromDecimal(60)));
     }
 
     [Fact]
     public void Withdraw_ValidAmount_UpdatesBalance()
     {
-        var account = new Domain.Entities.SavingsAccount("SAV001", 10000, 100);
-        _savingsRepoMock.Setup(r => r.GetByAccountNumber("SAV001")).Returns(account);
+        var account = new SavingsAccount(AccountNumber.Create("SAV001"), Money.FromDecimal(10000), Money.FromDecimal(100));
+        _savingsRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("SAV001"))).Returns(account);
 
-        var result = _service.Withdraw("SAV001", 30);
+        var result = _service.Withdraw("SAV001", Money.FromDecimal(30));
 
         Assert.Equal(70, result.Balance);
     }
@@ -210,9 +212,9 @@ public class SavingsAccountServiceTests
     [Fact]
     public void Withdraw_InsufficientFunds_ThrowsException()
     {
-        var account = new Domain.Entities.SavingsAccount("SAV001", 10000, 50);
-        _savingsRepoMock.Setup(r => r.GetByAccountNumber("SAV001")).Returns(account);
+        var account = new SavingsAccount(AccountNumber.Create("SAV001"), Money.FromDecimal(10000), Money.FromDecimal(50));
+        _savingsRepoMock.Setup(r => r.GetByAccountNumber(AccountNumber.Create("SAV001"))).Returns(account);
 
-        Assert.Throws<InvalidOperationException>(() => _service.Withdraw("SAV001", 100));
+        Assert.Throws<InvalidOperationException>(() => _service.Withdraw("SAV001", Money.FromDecimal(100)));
     }
 }

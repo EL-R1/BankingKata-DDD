@@ -6,25 +6,27 @@ API Bancaire en .NET 8 utilisant le pattern **DDD (Domain-Driven Design)**.
 
 ```
 BankingKata-DDD/
-├── BankingKata-DDD.Domain/        # Couche Domaine
+├── BankingKata-DDD.Domain/        # Couche Domaine (Core)
 │   ├── Entities/
-│   │   └── Entities.cs           # BankAccount, SavingsAccount, Transaction
+│   │   └── Entities.cs             # BankAccount, SavingsAccount, Transaction
 │   ├── ValueObjects/
-│   │   └── ValueObjects.cs       # Money, AccountNumber
-│   └── Ports/
-│       └── IRepositories.cs      # Interfaces des repositories
+│   │   └── ValueObjects.cs         # Money, AccountNumber
+│   ├── Ports/
+│   │   └── IRepositories.cs        # Interfaces des repositories
+│   └── Services/
+│       └── AccountCreationService.cs # Services domain
 │
-├── BankingKata-DDD.Application/   # Couche Application
+├── BankingKata-DDD.Application/    # Couche Application
 │   ├── DTOs/
-│   │   └── DTOs.cs               # Data Transfer Objects
+│   │   └── DTOs.cs                 # Data Transfer Objects
 │   └── UseCases/
-│       └── Services.cs           # BankAccountService, SavingsAccountService
+│       └── Services.cs             # BankAccountService, SavingsAccountService
 │
 ├── BankingKata-DDD.Infrastructure/ # Couche Infrastructure
 │   └── Persistence/
 │       └── InMemoryRepositories.cs # Implémentations in-memory
 │
-└── BankingKata-DDD.Api/          # Couche Présentation
+└── BankingKata-DDD.Api/           # Couche Présentation
     ├── Controllers/
     │   ├── AccountsController.cs
     │   └── SavingsController.cs
@@ -33,14 +35,15 @@ BankingKata-DDD/
 
 ## Pattern DDD
 
-### Domain (Core)
-- **Entities** : `BankAccount`, `SavingsAccount`, `Transaction` - Objets avec identité
-- **Value Objects** : `Money`, `AccountNumber` - Objets immuables sans identité
-- **Ports** : Interfaces définissant les contracts (repository interfaces)
+### Domain (Core) - Centre du système
+- **Entities** : `BankAccount`, `SavingsAccount`, `Transaction` - Objets avec identité unique
+- **Value Objects** : `Money`, `AccountNumber` - Objets immuables, sans identité, interchangeables
+- **Ports** : Interfaces définissant les contrats (Repository interfaces)
+- **Domain Services** : `AccountCreationService` - Logique de création encapsulée
 
 ### Application
-- **UseCases/Services** : `BankAccountService`, `SavingsAccountService` - Orchestrent la logique
-- **DTOs** : Transfert de données entre couches
+- **UseCases/Services** : `BankAccountService`, `SavingsAccountService` - Orchestrent la logique métier
+- **DTOs** : Transfert de données entre couches (pas de dépendances métier)
 
 ### Infrastructure
 - **Repositories** : Implémentation des ports (InMemory)
@@ -81,6 +84,10 @@ graph TD
             ISR[ISavingsAccountRepository]
             ITR[ITransactionRepository]
         end
+
+        subgraph Services
+            ACS[AccountCreationService]
+        end
     end
 
     subgraph Infrastructure
@@ -106,6 +113,9 @@ graph TD
     ISR --> SA
     ITR --> T
 
+    ACS --> BA
+    ACS --> SA
+
     IBRimpl --> BA
     ISRimpl --> SA
     ITRimpl --> T
@@ -124,6 +134,7 @@ graph TD
     style IBR fill:#f4d4e8,stroke:#333,color:#000000
     style ISR fill:#f4d4e8,stroke:#333,color:#000000
     style ITR fill:#f4d4e8,stroke:#333,color:#000000
+    style ACS fill:#d4e8f4,stroke:#333,color:#000000
     style IBRimpl fill:#f4e8e8,stroke:#333,color:#000000
     style ISRimpl fill:#f4e8e8,stroke:#333,color:#000000
     style ITRimpl fill:#f4e8e8,stroke:#333,color:#000000

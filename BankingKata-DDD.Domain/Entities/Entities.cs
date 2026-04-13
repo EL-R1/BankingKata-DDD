@@ -1,16 +1,16 @@
+using BankingKata_DDD.Domain.ValueObjects;
+
 namespace BankingKata_DDD.Domain.Entities;
 
 public class BankAccount
 {
-    public string AccountNumber { get; private set; }
-    public decimal Balance { get; private set; }
-    public decimal OverdraftLimit { get; private set; }
+    public AccountNumber AccountNumber { get; private set; }
+    public Money Balance { get; private set; }
+    public Money OverdraftLimit { get; private set; }
 
-    public BankAccount(string accountNumber, decimal initialBalance = 0, decimal overdraftLimit = 0)
+    public BankAccount(AccountNumber accountNumber, Money initialBalance, Money overdraftLimit)
     {
-        if (string.IsNullOrWhiteSpace(accountNumber))
-            throw new ArgumentException("Account number cannot be empty", nameof(accountNumber));
-        if (overdraftLimit < 0)
+        if (overdraftLimit.Amount < 0)
             throw new ArgumentException("Overdraft limit cannot be negative", nameof(overdraftLimit));
         
         AccountNumber = accountNumber;
@@ -18,28 +18,29 @@ public class BankAccount
         OverdraftLimit = overdraftLimit;
     }
 
-    public void Deposit(decimal amount)
+    public void Deposit(Money amount)
     {
-        if (amount <= 0)
+        if (!amount.IsPositive())
             throw new ArgumentException("Deposit amount must be positive", nameof(amount));
         
-        Balance += amount;
+        Balance = Balance.Add(amount);
     }
 
-    public void Withdraw(decimal amount)
+    public void Withdraw(Money amount)
     {
-        if (amount <= 0)
+        if (!amount.IsPositive())
             throw new ArgumentException("Withdrawal amount must be positive", nameof(amount));
         
-        if (amount > Balance + OverdraftLimit)
+        var available = Balance.Add(OverdraftLimit);
+        if (amount.Amount > available.Amount)
             throw new InvalidOperationException("Insufficient funds for withdrawal");
         
-        Balance -= amount;
+        Balance = Balance.Subtract(amount);
     }
 
-    public void SetOverdraftLimit(decimal limit)
+    public void SetOverdraftLimit(Money limit)
     {
-        if (limit < 0)
+        if (limit.Amount < 0)
             throw new ArgumentException("Overdraft limit cannot be negative", nameof(limit));
         
         OverdraftLimit = limit;
@@ -55,41 +56,47 @@ public enum TransactionType
 public class Transaction
 {
     public Guid Id { get; private set; }
-    public string AccountNumber { get; private set; }
-    public decimal Amount { get; private set; }
+    public AccountNumber AccountNumber { get; private set; }
+    public Money Amount { get; private set; }
     public TransactionType Type { get; private set; }
     public DateTime Date { get; private set; }
-    public decimal BalanceAfterTransaction { get; private set; }
+    public Money BalanceAfterTransaction { get; private set; }
 
-    public Transaction(string accountNumber, decimal amount, TransactionType type, decimal balanceAfterTransaction)
+    public Transaction(AccountNumber accountNumber, Money amount, TransactionType type, Money balanceAfterTransaction, DateTime? date = null)
     {
-        if (string.IsNullOrWhiteSpace(accountNumber))
-            throw new ArgumentException("Account number cannot be empty", nameof(accountNumber));
-        if (amount <= 0)
+        if (!amount.IsPositive())
             throw new ArgumentException("Amount must be positive", nameof(amount));
         
         Id = Guid.NewGuid();
         AccountNumber = accountNumber;
         Amount = amount;
         Type = type;
-        Date = DateTime.UtcNow;
+        Date = date ?? DateTime.UtcNow;
+        BalanceAfterTransaction = balanceAfterTransaction;
+    }
+
+    internal Transaction(Guid id, AccountNumber accountNumber, Money amount, TransactionType type, DateTime date, Money balanceAfterTransaction)
+    {
+        Id = id;
+        AccountNumber = accountNumber;
+        Amount = amount;
+        Type = type;
+        Date = date;
         BalanceAfterTransaction = balanceAfterTransaction;
     }
 }
 
 public class SavingsAccount
 {
-    public string AccountNumber { get; private set; }
-    public decimal Balance { get; private set; }
-    public decimal DepositCeiling { get; private set; }
+    public AccountNumber AccountNumber { get; private set; }
+    public Money Balance { get; private set; }
+    public Money DepositCeiling { get; private set; }
 
-    public SavingsAccount(string accountNumber, decimal depositCeiling, decimal initialBalance = 0)
+    public SavingsAccount(AccountNumber accountNumber, Money depositCeiling, Money initialBalance)
     {
-        if (string.IsNullOrWhiteSpace(accountNumber))
-            throw new ArgumentException("Account number cannot be empty", nameof(accountNumber));
-        if (depositCeiling <= 0)
+        if (depositCeiling.Amount <= 0)
             throw new ArgumentException("Deposit ceiling must be positive", nameof(depositCeiling));
-        if (initialBalance > depositCeiling)
+        if (initialBalance.Amount > depositCeiling.Amount)
             throw new ArgumentException("Initial balance cannot exceed deposit ceiling", nameof(initialBalance));
         
         AccountNumber = accountNumber;
@@ -97,25 +104,26 @@ public class SavingsAccount
         Balance = initialBalance;
     }
 
-    public void Deposit(decimal amount)
+    public void Deposit(Money amount)
     {
-        if (amount <= 0)
+        if (!amount.IsPositive())
             throw new ArgumentException("Deposit amount must be positive", nameof(amount));
         
-        if (Balance + amount > DepositCeiling)
-            throw new InvalidOperationException($"Deposit would exceed the ceiling of {DepositCeiling}");
+        var newBalance = Balance.Add(amount);
+        if (newBalance.Amount > DepositCeiling.Amount)
+            throw new InvalidOperationException($"Deposit would exceed the ceiling of {DepositCeiling.Amount}");
         
-        Balance += amount;
+        Balance = newBalance;
     }
 
-    public void Withdraw(decimal amount)
+    public void Withdraw(Money amount)
     {
-        if (amount <= 0)
+        if (!amount.IsPositive())
             throw new ArgumentException("Withdrawal amount must be positive", nameof(amount));
         
-        if (amount > Balance)
+        if (amount.Amount > Balance.Amount)
             throw new InvalidOperationException("Insufficient funds for withdrawal");
         
-        Balance -= amount;
+        Balance = Balance.Subtract(amount);
     }
 }

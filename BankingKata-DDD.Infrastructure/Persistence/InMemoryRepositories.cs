@@ -1,5 +1,6 @@
 using BankingKata_DDD.Domain.Entities;
 using BankingKata_DDD.Domain.Ports;
+using BankingKata_DDD.Domain.ValueObjects;
 
 namespace BankingKata_DDD.Infrastructure.Persistence;
 
@@ -7,11 +8,11 @@ public class InMemoryBankAccountRepository : IBankAccountRepository
 {
     private readonly Dictionary<string, BankAccount> _accounts = new();
 
-    public bool Exists(string accountNumber) => _accounts.ContainsKey(accountNumber);
+    public bool Exists(AccountNumber accountNumber) => _accounts.ContainsKey(accountNumber.Value);
 
-    public BankAccount? GetByAccountNumber(string accountNumber)
+    public BankAccount? GetByAccountNumber(AccountNumber accountNumber)
     {
-        _accounts.TryGetValue(accountNumber, out var account);
+        _accounts.TryGetValue(accountNumber.Value, out var account);
         return account;
     }
 
@@ -19,12 +20,12 @@ public class InMemoryBankAccountRepository : IBankAccountRepository
 
     public void Save(BankAccount account)
     {
-        _accounts[account.AccountNumber] = account;
+        _accounts[account.AccountNumber.Value] = account;
     }
 
     public void Update(BankAccount account)
     {
-        _accounts[account.AccountNumber] = account;
+        _accounts[account.AccountNumber.Value] = account;
     }
 }
 
@@ -37,10 +38,10 @@ public class InMemoryTransactionRepository : ITransactionRepository
         _transactions.Add(transaction);
     }
 
-    public IEnumerable<Transaction> GetByAccountNumberInRange(string accountNumber, DateTime fromDate, DateTime toDate)
+    public IEnumerable<Transaction> GetByAccountNumberInRange(AccountNumber accountNumber, DateTime fromDate, DateTime toDate)
     {
         return _transactions
-            .Where(t => t.AccountNumber == accountNumber && t.Date >= fromDate && t.Date <= toDate)
+            .Where(t => t.AccountNumber.Value == accountNumber.Value && t.Date >= fromDate && t.Date <= toDate)
             .OrderByDescending(t => t.Date);
     }
 }
@@ -49,11 +50,11 @@ public class InMemorySavingsAccountRepository : ISavingsAccountRepository
 {
     private readonly Dictionary<string, SavingsAccount> _accounts = new();
 
-    public bool Exists(string accountNumber) => _accounts.ContainsKey(accountNumber);
+    public bool Exists(AccountNumber accountNumber) => _accounts.ContainsKey(accountNumber.Value);
 
-    public SavingsAccount? GetByAccountNumber(string accountNumber)
+    public SavingsAccount? GetByAccountNumber(AccountNumber accountNumber)
     {
-        _accounts.TryGetValue(accountNumber, out var account);
+        _accounts.TryGetValue(accountNumber.Value, out var account);
         return account;
     }
 
@@ -61,11 +62,11 @@ public class InMemorySavingsAccountRepository : ISavingsAccountRepository
 
     public void Save(SavingsAccount account)
     {
-        _accounts[account.AccountNumber] = account;
+        _accounts[account.AccountNumber.Value] = account;
     }
 
     public void Update(SavingsAccount account)
     {
-        _accounts[account.AccountNumber] = account;
+        _accounts[account.AccountNumber.Value] = account;
     }
 }

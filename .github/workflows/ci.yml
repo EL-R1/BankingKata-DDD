@@ -24,6 +24,9 @@ jobs:
     - name: Build solution
       run: dotnet build BankingKata-DDD.Api/BankingKata-DDD.Api.csproj --no-restore --verbosity quiet
     
+    - name: Restore tests
+      run: dotnet restore BankingKata-DDD.Tests/BankingKata-DDD.Tests.csproj
+    
     - name: Build tests
       run: dotnet build BankingKata-DDD.Tests/BankingKata-DDD.Tests.csproj --no-restore --verbosity quiet
     

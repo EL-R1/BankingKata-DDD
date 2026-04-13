@@ -34,9 +34,9 @@ graph TD
     end
 
     subgraph Infrastructure
-        IBR Impl[InMemoryBankAccountRepository]
-        ISR Impl[InMemorySavingsAccountRepository]
-        ITR Impl[InMemoryTransactionRepository]
+        IBRimpl["InMemoryBankAccountRepository"]
+        ISRimpl["InMemorySavingsAccountRepository"]
+        ITRimpl["InMemoryTransactionRepository"]
     end
 
     HTTP --> AC
@@ -56,15 +56,27 @@ graph TD
     ISR --> SA
     ITR --> T
 
-    IBR Impl --> BA
-    ISR Impl --> SA
-    ITR Impl --> T
+    IBRimpl --> BA
+    ISRimpl --> SA
+    ITRimpl --> T
 
-    style HTTP fill:#f9f,stroke:#333
-    style AC fill:#bbf,stroke:#333
-    style BS fill:#bfb,stroke:#333
-    style BA fill:#dfd,stroke:#333
-    style IBR fill:#fdd,stroke:#333
+    style HTTP fill:#e8f4f8,stroke:#333,color:#000000
+    style AC fill:#d4e8f4,stroke:#333,color:#000000
+    style SC fill:#d4e8f4,stroke:#333,color:#000000
+    style BS fill:#d4f4e8,stroke:#333,color:#000000
+    style SS fill:#d4f4e8,stroke:#333,color:#000000
+    style DTO fill:#e8e4f4,stroke:#333,color:#000000
+    style BA fill:#e8f4d4,stroke:#333,color:#000000
+    style SA fill:#e8f4d4,stroke:#333,color:#000000
+    style T fill:#e8f4d4,stroke:#333,color:#000000
+    style M fill:#f4e8d4,stroke:#333,color:#000000
+    style AN fill:#f4e8d4,stroke:#333,color:#000000
+    style IBR fill:#f4d4e8,stroke:#333,color:#000000
+    style ISR fill:#f4d4e8,stroke:#333,color:#000000
+    style ITR fill:#f4d4e8,stroke:#333,color:#000000
+    style IBRimpl fill:#f4e8e8,stroke:#333,color:#000000
+    style ISRimpl fill:#f4e8e8,stroke:#333,color:#000000
+    style ITRimpl fill:#f4e8e8,stroke:#333,color:#000000
 ```
 
 ### Architecture DDD en couches

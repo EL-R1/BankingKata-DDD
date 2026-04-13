@@ -19,9 +19,9 @@ public class BankAccountTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Constructor_EmptyAccountNumber_ThrowsArgumentException(string accountNumber)
+    public void Constructor_EmptyAccountNumber_ThrowsArgumentException(string? accountNumber)
     {
-        Assert.Throws<ArgumentException>(() => new BankAccount(accountNumber));
+        Assert.Throws<ArgumentException>(() => new BankAccount(accountNumber!));
     }
 
     [Fact]
@@ -106,9 +106,9 @@ public class SavingsAccountTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Constructor_EmptyAccountNumber_ThrowsArgumentException(string accountNumber)
+    public void Constructor_EmptyAccountNumber_ThrowsArgumentException(string? accountNumber)
     {
-        Assert.Throws<ArgumentException>(() => new SavingsAccount(accountNumber, 1000));
+        Assert.Throws<ArgumentException>(() => new SavingsAccount(accountNumber!, 1000));
     }
 
     [Fact]

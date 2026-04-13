@@ -24,4 +24,11 @@
     <ProjectReference Include="..\BankingKata-DDD.Infrastructure\BankingKata-DDD.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Remove="BankingKata-DDD.Tests\**" />
+    <Content Remove="BankingKata-DDD.Tests\**" />
+    <EmbeddedResource Remove="BankingKata-DDD.Tests\**" />
+    <None Remove="BankingKata-DDD.Tests\**" />
+  </ItemGroup>
+
 </Project>

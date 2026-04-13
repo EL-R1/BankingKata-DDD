@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BankingKata-DDD.Domain\BankingKata-DDD.Domain.csproj" />
+    <ProjectReference Include="..\BankingKata-DDD.Application\BankingKata-DDD.Application.csproj" />
+    <ProjectReference Include="..\BankingKata-DDD.Infrastructure\BankingKata-DDD.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

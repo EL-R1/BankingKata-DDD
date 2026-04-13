@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
     <ProjectReference Include="..\BankingKata-DDD.Domain\BankingKata-DDD.Domain.csproj" />
     <ProjectReference Include="..\BankingKata-DDD.Application\BankingKata-DDD.Application.csproj" />
     <ProjectReference Include="..\BankingKata-DDD.Infrastructure\BankingKata-DDD.Infrastructure.csproj" />

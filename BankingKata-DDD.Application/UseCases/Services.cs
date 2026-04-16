@@ -136,10 +136,12 @@ public class BankAccountService
 public class SavingsAccountService
 {
     private readonly ISavingsAccountRepository _repository;
+    private readonly ITransactionRepository _transactionRepository;
 
-    public SavingsAccountService(ISavingsAccountRepository repository)
+    public SavingsAccountService(ISavingsAccountRepository repository, ITransactionRepository transactionRepository)
     {
         _repository = repository;
+        _transactionRepository = transactionRepository;
     }
 
     public SavingsAccountDto CreateAccount(CreateSavingsAccountDto dto)
@@ -177,6 +179,7 @@ public class SavingsAccountService
 
         account.Deposit(amount);
         _repository.Update(account);
+        RecordTransaction(accountNumber, amount, TransactionType.Deposit, account.Balance);
         return ToDto(account);
     }
 
@@ -187,7 +190,19 @@ public class SavingsAccountService
 
         account.Withdraw(amount);
         _repository.Update(account);
+        RecordTransaction(accountNumber, amount, TransactionType.Withdrawal, account.Balance);
         return ToDto(account);
+    }
+
+    private void RecordTransaction(string accountNumber, Money amount, TransactionType type, Money balanceAfter)
+    {
+        var transaction = new Transaction(
+            AccountNumber.Create(accountNumber), 
+            amount, 
+            type, 
+            balanceAfter
+        );
+        _transactionRepository.Save(transaction);
     }
 
     private static SavingsAccountDto ToDto(SavingsAccount account) =>

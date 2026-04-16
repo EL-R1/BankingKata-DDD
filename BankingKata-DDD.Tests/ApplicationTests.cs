@@ -149,12 +149,14 @@ public class BankAccountServiceTests
 public class SavingsAccountServiceTests
 {
     private readonly Mock<ISavingsAccountRepository> _savingsRepoMock;
+    private readonly Mock<ITransactionRepository> _transactionRepoMock;
     private readonly SavingsAccountService _service;
 
     public SavingsAccountServiceTests()
     {
         _savingsRepoMock = new Mock<ISavingsAccountRepository>();
-        _service = new SavingsAccountService(_savingsRepoMock.Object);
+        _transactionRepoMock = new Mock<ITransactionRepository>();
+        _service = new SavingsAccountService(_savingsRepoMock.Object, _transactionRepoMock.Object);
     }
 
     [Fact]
@@ -187,6 +189,8 @@ public class SavingsAccountServiceTests
         var result = _service.Deposit("SAV001", Money.FromDecimal(50));
 
         Assert.Equal(150, result.Balance);
+        _savingsRepoMock.Verify(r => r.Update(It.IsAny<SavingsAccount>()), Times.Once);
+        _transactionRepoMock.Verify(r => r.Save(It.IsAny<Transaction>()), Times.Once);
     }
 
     [Fact]
@@ -207,6 +211,8 @@ public class SavingsAccountServiceTests
         var result = _service.Withdraw("SAV001", Money.FromDecimal(30));
 
         Assert.Equal(70, result.Balance);
+        _savingsRepoMock.Verify(r => r.Update(It.IsAny<SavingsAccount>()), Times.Once);
+        _transactionRepoMock.Verify(r => r.Save(It.IsAny<Transaction>()), Times.Once);
     }
 
     [Fact]

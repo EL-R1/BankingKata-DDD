@@ -34,6 +34,9 @@ public class SavingsController : ControllerBase
     [HttpPost]
     public ActionResult<SavingsAccountDto> Create([FromBody] CreateSavingsAccountDto dto)
     {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+        
         try
         {
             var account = _service.CreateAccount(dto);
@@ -52,6 +55,9 @@ public class SavingsController : ControllerBase
     [HttpPost("{accountNumber}/deposit")]
     public ActionResult<SavingsAccountDto> Deposit(string accountNumber, [FromBody] TransactionDto dto)
     {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+        
         try
         {
             var account = _service.Deposit(accountNumber, Money.FromDecimal(dto.Amount));
@@ -70,6 +76,9 @@ public class SavingsController : ControllerBase
     [HttpPost("{accountNumber}/withdraw")]
     public ActionResult<SavingsAccountDto> Withdraw(string accountNumber, [FromBody] TransactionDto dto)
     {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+        
         try
         {
             var account = _service.Withdraw(accountNumber, Money.FromDecimal(dto.Amount));
